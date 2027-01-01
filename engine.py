@@ -268,6 +268,13 @@ def generate_text_portrait(
                 for c in color
             )
 
+            detail_boost = edge_strength * 35
+
+            color = tuple(
+                min(255, int(c * detail_boost))
+                for c in color
+            )
+
             draw.text(
                 (x + 2, y + 2),
                 word,
