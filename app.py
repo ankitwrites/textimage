@@ -50,6 +50,14 @@ if uploaded_file is not None:
             value=25
         )
 
+        brightness = st.slider(
+            "Brightness",
+            min_value=1.0,
+            max_value=2.5,
+            value=1.5,
+            step=0.1
+        )
+
         if st.button("Generate Text Portrait"):
 
             with st.spinner("Creating your artwork..."):
@@ -57,7 +65,8 @@ if uploaded_file is not None:
                 result = generate_text_portrait(
                     uploaded_file,
                     cell_width=cell_width,
-                    cell_height=cell_height
+                    cell_height=cell_height,
+                    brightness_boost=brightness
                 )
 
                 st.success("Portrait generated!")

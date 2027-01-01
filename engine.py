@@ -1,6 +1,8 @@
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance
 from pathlib import Path
 import random
+import cv2
+import numpy as np
 
 BASE_DIR = Path(__file__).parent
 FONT_DIR = BASE_DIR / "fonts"
@@ -125,6 +127,24 @@ def generate_text_portrait(
 
     pixels = image.load()
 
+    image_array = np.array(image)
+
+    gray = cv2.cvtColor(
+        image_array, cv2.COLOR_RGB2GRAY
+    )
+
+    edges = cv2.Canny(
+        gray,
+        threshold1=45,
+        threshold2=130
+    )
+
+    edges = cv2.GaussianBlur(
+        edges,
+        (3, 3),
+        0
+    )
+
     output = Image.new(
         "RGB",
         (width, height),
@@ -174,6 +194,17 @@ def generate_text_portrait(
                 0.114 * b
             )
 
+            # if brightness < 60:
+            #     font_size = 9
+            # elif brightness < 130:
+            #     font_size = 11
+            # elif brightness < 200:
+            #     font_size = 13
+            # else:
+            #     font_size = 15
+
+            edge_strength = edges[sample_y, sample_x] / 255.0
+
             if brightness < 60:
                 font_size = 9
             elif brightness < 130:
@@ -182,6 +213,14 @@ def generate_text_portrait(
                 font_size = 13
             else:
                 font_size = 15
+
+            detail_strength = 1.0
+
+            font_size = int(
+                font_size - (edge_strength * 4 * detail_strength)
+            )
+
+            font_size = max(7, min(15, font_size))
 
             language = random.choice(languages)
 
