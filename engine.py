@@ -1,18 +1,56 @@
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from pathlib import Path
+import random
+
+BASE_DIR = Path(__file__).parent
+FONT_DIR = BASE_DIR / "fonts"
 
 SUPPORTED_FORMATS = {
+    "JPG",
     "JPEG",
     "PNG",
     "WEBP"
 }
 
+WORDS = {
+    "english": [
+        "dream", "create", "beauty", "light",
+        "vision", "future", "art", "life",
+        "inspire", "freedom", "hope", "love"
+    ],
+
+    "hindi": [
+        "सपना", "प्रेम", "जीवन", "सुंदर",
+        "प्रकाश", "कला", "आशा", "शांति",
+        "खुशी", "विश्वास"
+    ],
+
+    "arabic": [
+        "حب", "حياة", "نور", "جمال",
+        "أمل", "سلام", "فن", "حلم"
+    ],
+
+    "japanese": [
+        "夢", "愛", "光", "美",
+        "希望", "未来", "芸術", "心"
+    ]
+}
+
+FONT_FILES = {
+    "english": "NotoSans-Regular.ttf",
+    "hindi": "NotoSansDevanagari-Regular.ttf",
+    "arabic": "NotoSansArabic-Regular.ttf",
+    "japanese": "NotoSansJP-Regular.ttf"
+}
+
 def load_img(source):
     try:
-        image = image.open(source)
+        image = Image.open(source)
 
         if image.format not in SUPPORTED_FORMATS:
             raise ValueError("UNSUPPORTED IMAGE FORMAT")
+
+        image = ImageOps.exif_transpose(image)
 
         image = image.convert("RGB")
 
@@ -30,3 +68,153 @@ def get_img_info(img):
             img.width / img.height, 2
         )
     }
+
+def crop_vertical(img, width, height):
+    target_ratio = width / height
+    original_ratio = img.width / img.height
+
+    if original_ratio > target_ratio:
+        new_width = int(img.height * target_ratio)
+        left = (img.width - new_width) // 2
+        img = img.crop((
+            left, 0,
+            left + new_width,
+            img.height
+        ))
+    else:
+        new_height = int(img.width / target_ratio)
+        top = (img.height - new_height) // 2
+        img = img.crop((
+            0, top,
+            img.width,
+            top + new_height
+        ))
+
+    return img.resize(
+        (width, height),
+        Image.Resampling.LANCZOS
+    )
+
+def get_fonts():
+    fonts = {}
+    for language, filename in FONT_FILES.items():
+        path = FONT_DIR / filename
+        if path.exists():
+            fonts[language] = str(path)
+
+    return fonts
+
+def generate_text_portrait(
+    source,
+    width=1080,
+    height=1920,
+    cell_width=90,
+    cell_height=25,
+    seed=42
+):
+
+    random.seed(seed)
+
+    image = load_img(source)
+
+    image = crop_vertical(image, width, height)
+
+    pixels = image.load()
+
+    output = Image.new(
+        "RGB",
+        (width, height),
+        (8, 8, 12)
+    )
+
+    draw = ImageDraw.Draw(output)
+
+    available_fonts = get_fonts()
+
+    languages = [
+        language for language in WORDS
+        if language in available_fonts
+    ]
+
+    if not languages:
+        raise ValueError(
+            "No multilingual fonts found. "
+            "Please add font files to the fonts folder."
+        )
+
+    columns = width // cell_width
+    rows = height // cell_height
+
+    for row in range(rows):
+
+        for col in range(columns):
+
+            x = col * cell_width
+            y = row * cell_height
+
+            sample_x = min(
+                x + cell_width // 2,
+                width - 1
+            )
+
+            sample_y = min(
+                y + cell_height // 2,
+                height - 1
+            )
+
+            r, g, b = pixels[sample_x, sample_y]
+
+            brightness = (
+                0.299 * r +
+                0.587 * g +
+                0.114 * b
+            )
+
+            if brightness < 60:
+                font_size = 9
+            elif brightness < 130:
+                font_size = 11
+            elif brightness < 200:
+                font_size = 13
+            else:
+                font_size = 15
+
+            language = random.choice(languages)
+
+            word = random.choice(WORDS[language])
+
+            font = ImageFont.truetype(
+                available_fonts[language],
+                font_size
+            )
+
+            while (
+                draw.textbbox((0, 0), word, font=font)[2]
+                > cell_width - 4
+                and font_size > 7
+            ):
+
+                font_size -= 1
+
+                font = ImageFont.truetype(
+                    available_fonts[language],
+                    font_size
+                )
+
+            color = (r, g, b)
+
+            if brightness < 65:
+
+                color = tuple(
+                    min(255, int(c * 0.65 + 100))
+                    for c in color
+                )
+
+            draw.text(
+                (x + 2, y + 2),
+                word,
+                font=font,
+                fill=color
+            )
+
+    return output
