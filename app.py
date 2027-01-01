@@ -58,6 +58,14 @@ if uploaded_file is not None:
             step=0.1
         )
 
+        detail_strength = st.slider(
+            "Facial Detail",
+            min_value=0.0,
+            max_value=2.0,
+            value=1.0,
+            step=0.1
+        )
+
         if st.button("Generate Text Portrait"):
 
             with st.spinner("Creating your artwork..."):
@@ -67,6 +75,7 @@ if uploaded_file is not None:
                     cell_width=cell_width,
                     cell_height=cell_height,
                     brightness_boost=brightness
+                    detail_strength=detail_strength
                 )
 
                 st.success("Portrait generated!")

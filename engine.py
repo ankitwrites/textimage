@@ -114,6 +114,7 @@ def generate_text_portrait(
     cell_height=25,
     seed=42,
     brightness_boost=1.5
+    detail_strength=1.0
 ):
 
     random.seed(seed)
@@ -213,8 +214,6 @@ def generate_text_portrait(
                 font_size = 13
             else:
                 font_size = 15
-
-            detail_strength = 1.0
 
             font_size = int(
                 font_size - (edge_strength * 4 * detail_strength)
