@@ -1,8 +1,9 @@
 import streamlit as st
 from PIL import Image
+from io import BytesIO
 from pathlib import Path
 
-from engine import load_img, get_img_info
+from engine import load_img, get_img_info, generate_text_portrait
 
 st.set_page_config(
     page_title = "Text Portrait",
@@ -24,24 +25,60 @@ uploaded_file = st.file_uploader(
 if uploaded_file is not None:
     try:
         image = load_img(uploaded_file)
+        st.subheader("Original Photograph")
+        st.image(image, width=350)
         info = get_img_info(image)
         st.success("IMAGE UPLOADED SUCCESSFULLY")
 
-        col1, col2 = st.columns(2)
+        st.write(f"Dimensions: {info['width']} x {info['height']}")
 
-        with col1:
-            st.subheader("Original Photograph")
+        st.divider()
+
+        st.subheader("Generation Settings")
+
+        cell_width = st.slider(
+            "Text Density",
+            min_value=45,
+            max_value=120,
+            value=90
+        )
+
+        cell_height = st.slider(
+            "Vertical Spacing",
+            min_value=15,
+            max_value=40,
+            value=25
+        )
+
+        if st.button("Generate Text Portrait"):
+
+        with st.spinner("Creating your artwork..."):
+
+            result = generate_text_portrait(
+                uploaded_file,
+                cell_width=cell_width,
+                cell_height=cell_height
+            )
+
+            st.success("Portrait generated!")
+
+            st.subheader("Your Text Portrait")
+
             st.image(
-                image,
+                result,
                 use_container_width=True
             )
 
-        with col2:
-            st.subheader("Image Information")
-            st.write(f"Width: {info['width']} px")
-            st.write(f"Width: {info['height']} px")
-            st.write(f"Width: {info['aspect_ratio']}")
-            st.write("Format: RGB")
+            buffer = BytesIO()
+
+            result.save(buffer, format="PNG")
+
+            st.download_button(
+                "Download Text Portrait",
+                data=buffer.getvalue(),
+                file_name="text_portrait.png",
+                mime="image/png"
+            )
 
     except Exception as error:
         st.error(str(error))
