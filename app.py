@@ -52,33 +52,33 @@ if uploaded_file is not None:
 
         if st.button("Generate Text Portrait"):
 
-        with st.spinner("Creating your artwork..."):
+            with st.spinner("Creating your artwork..."):
 
-            result = generate_text_portrait(
-                uploaded_file,
-                cell_width=cell_width,
-                cell_height=cell_height
-            )
+                result = generate_text_portrait(
+                    uploaded_file,
+                    cell_width=cell_width,
+                    cell_height=cell_height
+                )
 
-            st.success("Portrait generated!")
+                st.success("Portrait generated!")
 
-            st.subheader("Your Text Portrait")
+                st.subheader("Your Text Portrait")
 
-            st.image(
-                result,
-                use_container_width=True
-            )
+                st.image(
+                    result,
+                    use_container_width=True
+                )
 
-            buffer = BytesIO()
+                buffer = BytesIO()
 
-            result.save(buffer, format="PNG")
+                result.save(buffer, format="PNG")
 
-            st.download_button(
-                "Download Text Portrait",
-                data=buffer.getvalue(),
-                file_name="text_portrait.png",
-                mime="image/png"
-            )
+                st.download_button(
+                    "Download Text Portrait",
+                    data=buffer.getvalue(),
+                    file_name="text_portrait.png",
+                    mime="image/png"
+                )
 
     except Exception as error:
         st.error(str(error))
