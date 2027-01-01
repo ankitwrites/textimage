@@ -1,4 +1,4 @@
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance
 from pathlib import Path
 import random
 
@@ -110,7 +110,8 @@ def generate_text_portrait(
     height=1920,
     cell_width=90,
     cell_height=25,
-    seed=42
+    seed=42,
+    brightness_boost=1.5
 ):
 
     random.seed(seed)
@@ -118,6 +119,9 @@ def generate_text_portrait(
     image = load_img(source)
 
     image = crop_vertical(image, width, height)
+
+    image = ImageEnhance.Brightness(image).enhance(brightness_boost)
+    image = ImageEnhance.Color(image).enhance(1.15)
 
     pixels = image.load()
 
@@ -201,14 +205,29 @@ def generate_text_portrait(
                     font_size
                 )
 
-            color = (r, g, b)
+            # color = (r, g, b)
 
-            if brightness < 65:
+            # if brightness < 65:
 
-                color = tuple(
-                    min(255, int(c * 0.65 + 100))
-                    for c in color
-                )
+            #     color = tuple(
+            #         min(255, int(c * 0.65 + 100))
+            #         for c in color
+            #     )
+
+            def brighten_channel(value):
+                normalized = value / 255.0
+                corrected = 255 * (normalized ** 0.75)
+                return min(255, int(corrected))
+
+            color = tuple(
+                brighten_channel(c)
+                for c in (r,g,b)
+            )
+
+            color = tuple(
+                min(255, int(c*1.10 + 15))
+                for c in color
+            )
 
             draw.text(
                 (x + 2, y + 2),

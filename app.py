@@ -38,7 +38,7 @@ if uploaded_file is not None:
 
         cell_width = st.slider(
             "Text Density",
-            min_value=45,
+            min_value=10,
             max_value=120,
             value=90
         )
