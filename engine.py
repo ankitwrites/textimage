@@ -109,49 +109,39 @@ def get_fonts():
 def generate_text_portrait(
     source,
     width=1080,
-    height=1920,
-    cell_width=90,
-    cell_height=25,
+    height=1440,
+    cell_width=60,
+    cell_height=22,
     seed=42,
-    brightness_boost=1.5
+    brightness_boost=1.6,
     detail_strength=1.0
 ):
 
     random.seed(seed)
 
     image = load_img(source)
-
     image = crop_vertical(image, width, height)
 
+    # Improve image visibility
     image = ImageEnhance.Brightness(image).enhance(brightness_boost)
-    image = ImageEnhance.Color(image).enhance(1.15)
+    image = ImageEnhance.Color(image).enhance(1.25)
+    image = ImageEnhance.Contrast(image).enhance(1.15)
 
+    # Gamma correction
+    image_array = np.array(image).astype(np.float32) / 255.0
+    image_array = np.power(image_array, 0.65)
+    image_array = np.clip(image_array * 255, 0, 255).astype(np.uint8)
+
+    image = Image.fromarray(image_array)
     pixels = image.load()
 
-    image_array = np.array(image)
+    # Detect image edges
+    gray = cv2.cvtColor(image_array, cv2.COLOR_RGB2GRAY)
+    edges = cv2.Canny(gray, 45, 130)
+    edges = cv2.GaussianBlur(edges, (3, 3), 0)
 
-    gray = cv2.cvtColor(
-        image_array, cv2.COLOR_RGB2GRAY
-    )
-
-    edges = cv2.Canny(
-        gray,
-        threshold1=45,
-        threshold2=130
-    )
-
-    edges = cv2.GaussianBlur(
-        edges,
-        (3, 3),
-        0
-    )
-
-    output = Image.new(
-        "RGB",
-        (width, height),
-        (8, 8, 12)
-    )
-
+    # Create output
+    output = Image.new("RGB", (width, height), (5, 5, 10))
     draw = ImageDraw.Draw(output)
 
     available_fonts = get_fonts()
@@ -162,32 +152,25 @@ def generate_text_portrait(
     ]
 
     if not languages:
-        raise ValueError(
-            "No multilingual fonts found. "
-            "Please add font files to the fonts folder."
-        )
+        raise ValueError("No multilingual fonts found.")
 
-    columns = width // cell_width
-    rows = height // cell_height
+    # Fill the entire image with text
+    for y in range(0, height, cell_height):
 
-    for row in range(rows):
+        for x in range(0, width, cell_width):
 
-        for col in range(columns):
+            sample_x = min(x + cell_width // 2, width - 1)
+            sample_y = min(y + cell_height // 2, height - 1)
 
-            x = col * cell_width
-            y = row * cell_height
+            #r, g, b = pixels[sample_x, sample_y]
 
-            sample_x = min(
-                x + cell_width // 2,
-                width - 1
-            )
+            cell = image.crop((
+                x, y,
+                min(x + cell_width, width),
+                min(y + cell_height, height)
+            ))
 
-            sample_y = min(
-                y + cell_height // 2,
-                height - 1
-            )
-
-            r, g, b = pixels[sample_x, sample_y]
+            r, g, b = np.array(cell).mean(axis=(0,1)).astype(int)
 
             brightness = (
                 0.299 * r +
@@ -195,34 +178,24 @@ def generate_text_portrait(
                 0.114 * b
             )
 
-            # if brightness < 60:
-            #     font_size = 9
-            # elif brightness < 130:
-            #     font_size = 11
-            # elif brightness < 200:
-            #     font_size = 13
-            # else:
-            #     font_size = 15
+            # edge_strength = edges[sample_y, sample_x] / 255.0
 
-            edge_strength = edges[sample_y, sample_x] / 255.0
+            edge_cell = edges[
+                y:min(y+cell_height, height),
+                x:min(x+cell_width, width)
+            ]
 
-            if brightness < 60:
-                font_size = 9
-            elif brightness < 130:
-                font_size = 11
-            elif brightness < 200:
-                font_size = 13
-            else:
-                font_size = 15
+            edge_strength = float(edge_cell.mean()) / 255.0
 
-            font_size = int(
-                font_size - (edge_strength * 4 * detail_strength)
-            )
+            # Text size
+            font_size = 10 + int(brightness / 255 * 5)
 
-            font_size = max(7, min(15, font_size))
+            font_size -= int(edge_strength * detail_strength * 2)
 
+            font_size = max(9, min(13, font_size))
+
+            # Select multilingual text
             language = random.choice(languages)
-
             word = random.choice(WORDS[language])
 
             font = ImageFont.truetype(
@@ -230,12 +203,12 @@ def generate_text_portrait(
                 font_size
             )
 
+            # Fit word inside its cell
             while (
                 draw.textbbox((0, 0), word, font=font)[2]
                 > cell_width - 4
-                and font_size > 7
+                and font_size > 9
             ):
-
                 font_size -= 1
 
                 font = ImageFont.truetype(
@@ -243,39 +216,24 @@ def generate_text_portrait(
                     font_size
                 )
 
-            # color = (r, g, b)
-
-            # if brightness < 65:
-
-            #     color = tuple(
-            #         min(255, int(c * 0.65 + 100))
-            #         for c in color
-            #     )
-
-            def brighten_channel(value):
-                normalized = value / 255.0
-                corrected = 255 * (normalized ** 0.75)
-                return min(255, int(corrected))
-
-            color = tuple(
-                brighten_channel(c)
-                for c in (r,g,b)
+            # Preserve some original image colour
+            color = (
+                min(255, int(35 + r * 0.85)),
+                min(255, int(35 + g * 0.85)),
+                min(255, int(35 + b * 0.85))
             )
 
+            # Highlight important edges
+            detail_boost = edge_strength * 15
+
             color = tuple(
-                min(255, int(c*1.10 + 15))
+                min(255, int(c + detail_boost))
                 for c in color
             )
 
-            detail_boost = edge_strength * 35
-
-            color = tuple(
-                min(255, int(c * detail_boost))
-                for c in color
-            )
-
+            # Draw the word
             draw.text(
-                (x + 2, y + 2),
+                (x + 2, y + 1),
                 word,
                 font=font,
                 fill=color

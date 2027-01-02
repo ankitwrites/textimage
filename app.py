@@ -62,7 +62,7 @@ if uploaded_file is not None:
             "Facial Detail",
             min_value=0.0,
             max_value=2.0,
-            value=1.0,
+            value=0.0,
             step=0.1
         )
 
@@ -74,7 +74,7 @@ if uploaded_file is not None:
                     uploaded_file,
                     cell_width=cell_width,
                     cell_height=cell_height,
-                    brightness_boost=brightness
+                    brightness_boost=brightness,
                     detail_strength=detail_strength
                 )
 
