@@ -1,8 +1,9 @@
-from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageEnhance, ImageFilter
 from pathlib import Path
 import random
 import cv2
 import numpy as np
+import colorsys
 
 BASE_DIR = Path(__file__).parent
 FONT_DIR = BASE_DIR / "fonts"
@@ -109,7 +110,7 @@ def get_fonts():
 def generate_text_portrait(
     source,
     width=1080,
-    height=1440,
+    height=1920,
     cell_width=60,
     cell_height=22,
     seed=42,
@@ -162,15 +163,7 @@ def generate_text_portrait(
             sample_x = min(x + cell_width // 2, width - 1)
             sample_y = min(y + cell_height // 2, height - 1)
 
-            #r, g, b = pixels[sample_x, sample_y]
-
-            cell = image.crop((
-                x, y,
-                min(x + cell_width, width),
-                min(y + cell_height, height)
-            ))
-
-            r, g, b = np.array(cell).mean(axis=(0,1)).astype(int)
+            r, g, b = pixels[sample_x, sample_y]
 
             brightness = (
                 0.299 * r +
@@ -178,21 +171,14 @@ def generate_text_portrait(
                 0.114 * b
             )
 
-            # edge_strength = edges[sample_y, sample_x] / 255.0
-
-            edge_cell = edges[
-                y:min(y+cell_height, height),
-                x:min(x+cell_width, width)
-            ]
-
-            edge_strength = float(edge_cell.mean()) / 255.0
+            edge_strength = edges[sample_y, sample_x] / 255.0
 
             # Text size
-            font_size = 10 + int(brightness / 255 * 5)
+            font_size = 13 + int(brightness / 255 * 5)
 
             font_size -= int(edge_strength * detail_strength * 2)
 
-            font_size = max(9, min(13, font_size))
+            font_size = max(11, min(18, font_size))
 
             # Select multilingual text
             language = random.choice(languages)

@@ -38,23 +38,23 @@ if uploaded_file is not None:
 
         cell_width = st.slider(
             "Text Density",
-            min_value=10,
-            max_value=120,
-            value=90
+            min_value=24,
+            max_value=60,
+            value=36
         )
 
         cell_height = st.slider(
             "Vertical Spacing",
-            min_value=15,
-            max_value=40,
-            value=25
+            min_value=14,
+            max_value=30,
+            value=20
         )
 
         brightness = st.slider(
             "Brightness",
             min_value=1.0,
-            max_value=2.5,
-            value=1.5,
+            max_value=2.0,
+            value=1.4,
             step=0.1
         )
 
@@ -62,7 +62,7 @@ if uploaded_file is not None:
             "Facial Detail",
             min_value=0.0,
             max_value=2.0,
-            value=0.0,
+            value=1.2,
             step=0.1
         )
 
